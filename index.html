@@ -61,7 +61,7 @@ button{font:inherit;color:inherit;border:0;background:none;cursor:pointer;paddin
 .chips::-webkit-scrollbar,.fmt::-webkit-scrollbar,.tbar::-webkit-scrollbar{display:none}
 .chip{flex:none;padding:8px 15px;border-radius:14px;font-weight:700;font-size:14px;color:var(--mute);background:var(--bg);box-shadow:3px 3px 7px var(--lo),-3px -3px 7px var(--hi)}
 .chip.on{color:var(--acc2)}
-#grid{flex:1;min-height:0;overflow-y:auto;padding:6px 4px calc(110px + var(--sab));scrollbar-width:none}
+#grid{flex:1;min-height:0;overflow-y:auto;padding:10px 8px calc(110px + var(--sab));scrollbar-width:none}
 .card{break-inside:avoid;-webkit-column-break-inside:avoid;margin-bottom:14px;padding:14px 14px 12px;cursor:pointer;transition:box-shadow .15s,background .15s}
 .card:active,.card.hold{box-shadow:inset 4px 4px 9px var(--lo),inset -4px -4px 9px var(--hi);background:#cfe5f8}
 #grid{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
@@ -180,6 +180,11 @@ textarea.paste{width:100%;min-height:76px;border:0;outline:none;resize:vertical;
 .tsr::before{content:'';position:absolute;left:0;right:0;top:7px;height:10px;border-radius:5px;background:#d3e7f8;box-shadow:inset 1px 1px 3px var(--lo),inset -1px -1px 2px var(--hi)}
 .tst{position:absolute;top:9px;height:6px;border-radius:3px;background:linear-gradient(90deg,#8fcaf4,#4a9fe0);box-shadow:1px 2px 3px rgba(74,159,224,.45)}
 .tsb.drag .tst{height:8px;top:8px}
+/* ---- ô ghim màu ---- */
+.tw td[data-pin],.tw th[data-pin]{position:relative}
+.tw td[data-pin]::after,.tw th[data-pin]::after{content:'';position:absolute;top:0;right:0;pointer-events:none;top:auto;right:auto;bottom:0;left:0;border-style:solid;border-width:10px 0 0 10px;border-color:transparent transparent transparent #f27a9e}
+#sheetWrap:not([hidden])~#toast{bottom:auto;top:calc(16px + var(--sat))}
+.pinhint{margin:6px 2px 0;font-size:12.5px;color:var(--mute);font-weight:600}
 /* ---- mèo chào ---- */
 .top{gap:6px}.top h1,#count{flex:none}
 .hicat{flex:1;min-width:0;max-width:175px;margin:0 auto -4px;align-self:flex-end}
@@ -230,10 +235,10 @@ textarea.paste{width:100%;min-height:76px;border:0;outline:none;resize:vertical;
 #editView{padding-left:env(safe-area-inset-left);padding-right:env(safe-area-inset-right)}
 .fab{right:max(22px,env(safe-area-inset-right))}
 .sheet{max-width:720px}
-.cols{columns:2;column-gap:14px}
-@media (min-width:640px){.cols{columns:3}}
-@media (min-width:980px){.cols{columns:4}}
-@media (orientation:landscape) and (max-height:520px){.cols{columns:auto;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;align-items:start}.cols .card{margin:0}#grid{padding:12px 12px calc(110px + var(--sab))}#listView{padding-top:calc(6px + var(--sat))}.top h1{font-size:20px}.chips{padding:6px 4px 4px}}
+.cols{display:flex;gap:14px;align-items:flex-start;padding-bottom:8px}
+.cols .col{flex:1;min-width:0;display:flex;flex-direction:column;gap:14px;padding-bottom:6px}
+.cols .card{margin:0}
+@media (orientation:landscape) and (max-height:520px){#grid{padding:12px 12px calc(110px + var(--sab))}#listView{padding-top:calc(6px + var(--sat))}.top h1{font-size:20px}.chips{padding:6px 4px 4px}}
 @media (min-width:640px){#body{padding-left:max(16px,calc((100% - 760px)/2));padding-right:max(16px,calc((100% - 760px)/2))}}
 @media (max-height:520px){
  #listView{padding-top:calc(8px + var(--sat))}.top{margin-bottom:6px}.top h1{font-size:22px}.search{height:38px}.chips{padding:8px 4px 6px}
@@ -423,16 +428,21 @@ function renderList(){
   list.sort((a,b)=>(b.pinned-a.pinned)||(b.updated-a.updated));
   $('#count').textContent=notes.length+' ghi chú';
   $('#empty').hidden=list.length>0;grid.hidden=!list.length;
-  grid.innerHTML='<div class="cols">'+list.map(n=>{
+  const cardsHTML=list.map(n=>{
     const d=parseHTML(n.html);const tx=d.textContent.replace(/\s+/g,' ').trim();
     const tb=d.querySelectorAll('table').length;const li=d.querySelectorAll('ul.tl li');const dn=d.querySelectorAll('ul.tl li.done').length;
     return '<div class="card neu" data-id="'+n.id+'"><div class="hd"><span class="dot" style="background:'+NOTE_COLORS[n.color||0]+'"></span>'+(n.pinned?'<span>📌</span>':'')+'</div>'
     +'<h3>'+(esc(n.title)||'<span style="color:var(--mute)">Không tiêu đề</span>')+'</h3>'+(tx?'<p>'+esc(tx.slice(0,160))+'</p>':'')
-    +'<div class="ft"><span>'+fmtDate(n.updated)+'</span>'+(tb?'<span class="tag">▦ '+tb+'</span>':'')+(li.length?'<span class="tag">☑ '+dn+'/'+li.length+'</span>':'')+'</div></div>'}).join('')+'</div>';
+    +'<div class="ft"><span>'+fmtDate(n.updated)+'</span>'+(tb?'<span class="tag">▦ '+tb+'</span>':'')+(li.length?'<span class="tag">☑ '+dn+'/'+li.length+'</span>':'')+'</div></div>'});
+  const gw=grid.clientWidth||window.innerWidth,nc=gw>=940?4:gw>=600?3:2;
+  grid.innerHTML='<div class="cols">'+'<div class="col"></div>'.repeat(nc)+'</div>';
+  const cols=[...grid.querySelectorAll('.col')],tmp=document.createElement('div');
+  cardsHTML.forEach(h=>{tmp.innerHTML=h;const c=tmp.firstElementChild;cols.reduce((a,b)=>b.offsetHeight<a.offsetHeight?b:a).appendChild(c)});
   renderChips();
 }
 $('#chips').addEventListener('click',e=>{const b=e.target.closest('[data-f]');if(!b)return;filter=b.dataset.f;renderList()});
 $('#q').addEventListener('input',renderList);
+let rlW=0;window.addEventListener('resize',()=>{if($('#listView').hidden)return;const w=grid.clientWidth;if(w&&w!==rlW){rlW=w;renderList()}});
 grid.addEventListener('click',e=>{if(lpFired){lpFired=false;return}const c=e.target.closest('.card');if(c)openNote(c.dataset.id)});
 $('#fab').addEventListener('click',()=>{const now=Date.now();const n={id:'n'+now,title:'',html:'<p><br></p>',color:0,pinned:false,created:now,updated:now};notes.unshift(n);persist();openNote(n.id,true)});
 
@@ -908,11 +918,23 @@ function rotAlign(c){
 function align(a){mutate(x=>{x.g.forEach(row=>{const c=row[x.c];if(c){c.style.textAlign=a;rotAlign(c)}})})}
 function cellColor(){
   const cell=getCell();if(!cell)return;
-  paletteSheet('Màu ô bảng',['clear','#ffffff','#bfe3ff','#c8f0e2','#ffd1dc','#fff3a3','#e6defa','#ffd9c2','#d9dde3'],(c,scope)=>{
-    lastCell=cell;mutate(x=>{const set=new Set();
+  const COLS=['clear','#ffffff','#bfe3ff','#c8f0e2','#ffd1dc','#fff3a3','#e6defa','#ffd9c2','#d9dde3'];
+  const el=document.createElement('div');let scope='cell';
+  const pinBtn=()=>'<button class="sw2'+(cell.dataset.pin?' on':'')+'" data-pin="1"><span class="tg"></span>📌 Ghim màu ô đang chọn</button>';
+  el.innerHTML='<div class="lbl" style="margin-top:0">Áp dụng cho</div><div class="row"><button class="chip on" data-v="cell">Một ô</button><button class="chip" data-v="row">Cả hàng</button><button class="chip" data-v="col">Cả cột</button></div>'
+   +'<div class="lbl">Màu</div><div class="row">'+COLS.map(c=>'<button class="sw" data-c="'+c+'" style="background:'+(c==='clear'?'repeating-linear-gradient(45deg,#fff,#fff 6px,#dbe9f5 6px,#dbe9f5 12px)':c)+'"></button>').join('')+'</div>'
+   +'<div class="lbl">Ghim</div><div id="pinrow">'+pinBtn()+'</div><p class="pinhint">Ô đã ghim giữ nguyên màu khi bạn tô cả hàng hoặc cả cột.</p>';
+  el.addEventListener('click',e=>{
+    const v=e.target.closest('[data-v]');if(v){scope=v.dataset.v;el.querySelectorAll('[data-v]').forEach(x=>x.classList.toggle('on',x===v));return}
+    if(e.target.closest('[data-pin]')){lastCell=cell;mutate(x=>{if(x.cell.dataset.pin)delete x.cell.dataset.pin;else x.cell.dataset.pin='1';return{focus:x.cell}});
+      el.querySelector('#pinrow').innerHTML=pinBtn();toast(cell.dataset.pin?'Đã ghim màu ô':'Đã bỏ ghim màu ô');return}
+    const c=e.target.closest('[data-c]');if(!c)return;const col=c.dataset.c;closeSheet();lastCell=cell;
+    mutate(x=>{const set=new Set();
       if(scope==='cell')set.add(x.cell);else if(scope==='row')x.g[x.r].forEach(v=>set.add(v));else x.g.forEach(row=>row[x.c]&&set.add(row[x.c]));
-      set.forEach(v=>{v.style.background=c==='clear'?'':c})})},
-    {label:'Áp dụng cho',opts:[['cell','Một ô'],['row','Cả hàng'],['col','Cả cột']]});
+      let kept=0;set.forEach(v=>{if(scope!=='cell'&&v.dataset.pin){kept++;return}v.style.background=col==='clear'?'':col});
+      if(kept)toast('Giữ nguyên '+kept+' ô đã ghim màu');return{focus:x.cell}});
+  });
+  openSheet('Màu ô bảng',el);
 }
 function delTable(){const cell=getCell();if(!cell)return;const t=cell.closest('table');
   confirmSheet('Xóa bảng?','Toàn bộ bảng này sẽ bị xóa.','Xóa bảng',()=>{pre();(t.closest('.tw')||t).remove();setTbar(false);changed(true);toast('Đã xóa bảng')})}
