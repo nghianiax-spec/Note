@@ -1,6 +1,6 @@
 {
-  "name": "Ghi chú Mây",
-  "short_name": "Ghi chú Mây",
+  "name": "Ghi chú",
+  "short_name": "Ghi chú",
   "description": "Mini app ghi chú cho điện thoại",
   "start_url": "./",
   "scope": "./",
