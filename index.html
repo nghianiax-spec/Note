@@ -21,10 +21,10 @@
 html{touch-action:pan-x pan-y;-webkit-text-size-adjust:100%;text-size-adjust:100%}
 button{touch-action:manipulation;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 input,textarea{font-size:16px}
-html,body{margin:0;height:100%;background:linear-gradient(160deg,#dcedfc,#c9e2f8);color:var(--ink);font-family:'Nunito',system-ui,-apple-system,'Segoe UI',sans-serif}
+html,body{margin:0;position:fixed;inset:0;width:100%;height:100%;overflow:hidden;overscroll-behavior:none;background:linear-gradient(160deg,#dcedfc,#c9e2f8);color:var(--ink);font-family:'Nunito',system-ui,-apple-system,'Segoe UI',sans-serif}
 button{font:inherit;color:inherit;border:0;background:none;cursor:pointer;padding:0}
 [hidden]{display:none!important}
-#app{max-width:680px;margin:0 auto;height:100dvh;position:relative;overflow:hidden}
+#app{max-width:680px;margin:0 auto;height:var(--vh,100dvh);position:relative;overflow:hidden}
 .neu{background:var(--bg);border-radius:18px;box-shadow:6px 6px 14px var(--lo),-6px -6px 14px var(--hi)}
 .neu-s{background:var(--bg);border-radius:14px;box-shadow:3px 3px 7px var(--lo),-3px -3px 7px var(--hi)}
 .inset{background:var(--bg);box-shadow:inset 4px 4px 9px var(--lo),inset -4px -4px 9px var(--hi)}
@@ -187,6 +187,11 @@ textarea.paste{width:100%;min-height:76px;border:0;outline:none;resize:vertical;
 #sheetWrap.out .scrim{opacity:0;transition:opacity .19s ease;animation:none}
 /* ---- xoay ngang / toàn màn hình ---- */
 #app{max-width:none}
+/* bàn phím đang mở: gọn thanh trên để chừa chỗ cho nội dung */
+#editView.kb .bar,#editView.kb #title{display:none}
+#editView.kb #tbar{grid-template-rows:auto;padding-top:6px;padding-bottom:6px}
+#editView.kb #tbar .tbtn span{display:none}
+#editView.kb .urow{margin-top:6px}
 #listView{padding-left:max(18px,env(safe-area-inset-left));padding-right:max(18px,env(safe-area-inset-right))}
 #editView{padding-left:env(safe-area-inset-left);padding-right:env(safe-area-inset-right)}
 .fab{right:max(22px,env(safe-area-inset-right))}
@@ -469,6 +474,22 @@ document.querySelectorAll('.dock,.bar,.urow').forEach(el=>{
   el.addEventListener('pointerdown',e=>{lastTool=Date.now();if(e.pointerType==='mouse'&&!e.target.closest('input,textarea'))e.preventDefault()});
   el.addEventListener('touchstart',()=>{lastTool=Date.now();const s=getSelection();if(s.rangeCount&&body.contains(s.anchorNode))lastRange=s.getRangeAt(0).cloneRange()},{passive:true});
 });
+/* giữ khung app đúng bằng vùng nhìn thấy, không cho cả trang bị đẩy lên khi bàn phím mở */
+let baseH=0,baseW=0;
+function fitViewport(){
+  const vv=window.visualViewport,h=Math.round(vv?vv.height:window.innerHeight);
+  if(window.innerWidth!==baseW){baseW=window.innerWidth;baseH=0}
+  baseH=Math.max(baseH,h,window.innerHeight);
+  document.documentElement.style.setProperty('--vh',h+'px');
+  if(window.scrollX||window.scrollY)window.scrollTo(0,0);
+  const ev=document.querySelector('#editView');
+  ev.classList.toggle('kb',h<baseH*0.8&&document.activeElement===body);
+}
+if(window.visualViewport){visualViewport.addEventListener('resize',fitViewport);visualViewport.addEventListener('scroll',fitViewport)}
+window.addEventListener('resize',fitViewport);window.addEventListener('scroll',()=>window.scrollTo(0,0));
+body.addEventListener('focus',()=>setTimeout(fitViewport,50));body.addEventListener('blur',()=>setTimeout(fitViewport,50));
+['#app','#editView','#listView'].forEach(q=>{const el=document.querySelector(q);el.addEventListener('scroll',()=>{el.scrollTop=0;el.scrollLeft=0})});
+fitViewport();
 /* tắt zoom */
 ['gesturestart','gesturechange','gestureend'].forEach(t=>document.addEventListener(t,e=>e.preventDefault()));
 document.addEventListener('touchmove',e=>{if(e.touches.length>1||(e.scale&&e.scale!==1))e.preventDefault()},{passive:false});
@@ -527,7 +548,7 @@ function insertTable(m,o){
   if(blk){let ref=blk;nodes.forEach(x=>{ref.after(x);ref=x})}else nodes.forEach(x=>body.appendChild(x));
   const t=nodes[0].querySelector('table');recalc(t);
   const first=t.rows[o.header&&t.rows[1]?1:0].cells[0];placeCaret(first);
-  nodes[0].scrollIntoView({block:'center',behavior:'smooth'});changed(true);
+  body.scrollTop=Math.max(0,nodes[0].offsetTop-70);changed(true);
 }
 const TPL={
  'Trống':null,
